@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NetSuite Saved Search Data</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 600px;
+            margin: 50px auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .form-container {
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+            color: #333;
+        }
+        input[type="text"], select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 4px;
+            font-size: 16px;
+            box-sizing: border-box;
+        }
+        input[type="text"]:focus, select:focus {
+            border-color: #007cba;
+            outline: none;
+        }
+        .submit-btn {
+            background: #007cba;
+            color: white;
+            padding: 15px 30px;
+            border: none;
+            border-radius: 4px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: background 0.3s;
+            width: 100%;
+        }
+        .submit-btn:hover {
+            background: #005a8b;
+        }
+        .submit-btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+        .status {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 4px;
+            border: 1px solid #dee2e6;
+            display: none;
+        }
+        .status.success {
+            background: #d4edda;
+            border-color: #c3e6cb;
+            color: #155724;
+        }
+        .status.loading {
+            background: #fff3cd;
+            border-color: #ffeaa7;
+            color: #856404;
+        }
+        .status.completed {
+            background: #d1ecf1;
+            border-color: #bee5eb;
+            color: #0c5460;
+        }
+        .status.error {
+            background: #f8d7da;
+            border-color: #f5c6cb;
+            color: #721c24;
+        }
+        .webhook-info {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 4px;
+            margin-bottom: 20px;
+            border: 1px solid #dee2e6;
+            text-align: center;
+        }
+        .webhook-url {
+            font-family: monospace;
+            background: #f1f3f4;
+            padding: 8px;
+            border-radius: 3px;
+            word-break: break-all;
+            margin: 5px 0;
+            font-size: 12px;
+            color: #666;
+        }
+        .websocket-status {
+            font-size: 12px;
+            color: #666;
+            margin-top: 5px;
+        }
+        .websocket-status.connected {
+            color: #28a745;
+        }
+        .websocket-status.disconnected {
+            color: #dc3545;
+        }
+        .websocket-status.connecting {
+            color: #ffc107;
+        }
+        .sheet-link {
+            display: inline-block;
+            background: #34a853;
+            color: white;
+            padding: 12px 24px;
+            text-decoration: none;
+            border-radius: 4px;
+            font-weight: bold;
+            transition: background 0.3s;
+            margin-top: 20px;
+        }
+        .sheet-link:hover {
+            background: #2d8e47;
+        }
+        .header-icon {
+            font-size: 48px;
+            text-align: center;
+            margin-bottom: 10px;
+        }
+        .env-selector {
+            background: #f8f9fa;
+            padding: 10px;
+            border-radius: 4px;
+            margin-bottom: 15px;
+            border: 1px solid #dee2e6;
+        }
+        .env-selector label {
+            margin-bottom: 8px;
+            font-size: 14px;
+            color: #666;
+        }
+        .progress-container {
+            display: none;
+            margin-top: 20px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 4px;
+            border: 1px solid #dee2e6;
+        }
+        .batch-progress {
+            background: #e9ecef;
+            border-radius: 8px;
+            padding: 10px;
+            margin: 10px 0;
+            border-left: 4px solid #007cba;
+        }
+        .batch-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 5px;
+        }
+        .batch-number {
+            font-weight: bold;
+            color: #007cba;
+        }
+        .batch-records {
+            font-size: 14px;
+            color: #666;
+        }
+        .completion-notice {
+            display: none;
+            background: #d1ecf1;
+            border: 1px solid #bee5eb;
+            color: #0c5460;
+            padding: 20px;
+            border-radius: 8px;
+            margin-top: 20px;
+            text-align: center;
+        }
+        .completion-notice h3 {
+            margin: 0 0 10px 0;
+            color: #0c5460;
+        }
+        .connection-indicator {
+            display: inline-block;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            margin-right: 5px;
+        }
+        .connection-indicator.connected {
+            background: #28a745;
+            animation: pulse 2s infinite;
+        }
+        .connection-indicator.disconnected {
+            background: #dc3545;
+        }
+        .connection-indicator.connecting {
+            background: #ffc107;
+            animation: pulse 1s infinite;
+        }
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+    <div class="form-container">
+        <div class="header-icon">🚀</div>
+        <h1 style="text-align: center; margin-bottom: 30px;">NetSuite Saved Search Data</h1>
+
+        <form id="searchForm">
+            <div class="env-selector">
+                <label for="environment">🌐 Environment *</label>
+                <select id="environment" name="environment" required>
+                    <option value="production" selected>Production Environment</option>
+                    <option value="test">Test Environment</option>
+                </select>
+            </div>
+
+            <div class="webhook-info">
+                <small>🔗 Webhook URL</small>
+                <div class="webhook-url" id="webhookDisplay">https://n8n.seacon-dev.com/webhook/NetSuite-Saved-Search-tree</div>
+                <div class="websocket-status" id="wsStatus">
+                    <span class="connection-indicator disconnected" id="wsIndicator"></span>
+                    <span id="wsText">WebSocket: ไม่ได้เชื่อมต่อ</span>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="searchId">🔢 NetSuite Saved Search ID *</label>
+                <input type="text" id="searchId" name="searchId" value="" placeholder="ระบุ Search ID" required>
+            </div>
+
+            <button type="submit" class="submit-btn" id="submitBtn">
+                🚀 เริ่ม NetSuite Workflow
+            </button>
+        </form>
+
+        <div class="progress-container" id="progressContainer">
+            <h4>📊 สถานะการดำเนินงาน</h4>
+            <div id="progressContent">รอการเริ่มต้น...</div>
+        </div>
+
+        <div id="status" class="status">
+            <div id="statusMessage"></div>
+        </div>
+
+        <div class="completion-notice" id="completionNotice">
+            <h3>✅ การดึงข้อมูลเสร็จสิ้น!</h3>
+            <p>ข้อมูลจาก Saved Search ID <span id="completedSearchId"></span> ได้ถูกส่งไปยัง Google Sheets เรียบร้อยแล้ว</p>
+            <p><strong>📊 สามารถตรวจสอบผลลัพธ์ได้ที่ด้านล่าง</strong></p>
+        </div>
+
+        <div style="text-align: center;">
+            <a href="https://docs.google.com/spreadsheets/d/1tBYsoIQdYi33oBxn6NWtzmRuDntPmolRdtb29HULQp8/edit?usp=sharing" 
+               target="_blank" 
+               class="sheet-link">
+                📊 Google Sheets Saved Search File
+            </a>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.7.5/socket.io.js"></script>
+    <script>
+        // Webhook URLs
+        const WEBHOOK_URLS = {
+            test: 'https://n8n.seacon-dev.com/webhook-test/NetSuite-Saved-Search-tree',
+            production: 'https://n8n.seacon-dev.com/webhook/NetSuite-Saved-Search-tree'
+        };
+
+        // WebSocket URL (adjust as needed)
+        const WEBSOCKET_URL = 'http://192.132.132.77:3001';
+
+        // Global variables
+        let searchId = '';
+        let currentSocket = null;
+        let selectedEnvironment = 'production'; // Default to production
+        let currentSearchId = '';
+
+        // WebSocket connection management
+        function connectWebSocket() {
+            if (currentSocket) {
+                currentSocket.disconnect();
+            }
+
+            updateWebSocketStatus('connecting', '🟡 WebSocket: กำลังเชื่อมต่อ...');
+
+            try {
+                currentSocket = io(WEBSOCKET_URL, {
+                    transports: ['websocket', 'polling'],
+                    timeout: 10000
+                });
+                
+                currentSocket.on('connect', function() {
+                    console.log('WebSocket connected');
+                    updateWebSocketStatus('connected', '🟢 WebSocket: เชื่อมต่อแล้ว');
+                });
+
+                currentSocket.on('progress-update', function(data) {
+                    console.log('Received progress update:', data);
+                    handleProgressUpdate(data);
+                });
+
+                currentSocket.on('disconnect', function() {
+                    console.log('WebSocket disconnected');
+                    updateWebSocketStatus('disconnected', '🔴 WebSocket: ไม่ได้เชื่อมต่อ');
+                });
+
+                currentSocket.on('connect_error', function(error) {
+                    console.error('WebSocket connection error:', error);
+                    updateWebSocketStatus('disconnected', '🔴 WebSocket: เชื่อมต่อไม่ได้');
+                });
+            } catch (error) {
+                console.error('Failed to create WebSocket:', error);
+                updateWebSocketStatus('disconnected', '🔴 WebSocket: ไม่สามารถเชื่อมต่อได้');
+            }
+        }
+
+        function updateWebSocketStatus(status, message) {
+            const wsStatus = document.getElementById('wsText');
+            const wsIndicator = document.getElementById('wsIndicator');
+            
+            wsStatus.textContent = message;
+            wsIndicator.className = `connection-indicator ${status}`;
+        }
+
+        function handleProgressUpdate(data) {
+            console.log('Processing update:', data);
+            
+            // ตรวจสอบว่าเป็นข้อความสำหรับ searchId ปัจจุบันหรือไม่
+            if (data.searchId && data.searchId !== currentSearchId) {
+                return; // ไม่ใช่สำหรับ search ปัจจุบัน
+            }
+
+            const progressContainer = document.getElementById('progressContainer');
+            const progressContent = document.getElementById('progressContent');
+            
+            switch (data.type) {
+                case 'started':
+                    showStarted(data);
+                    break;
+                case 'batch_progress':
+                    showBatchProgress(data);
+                    break;
+                case 'completed':
+                    showCompletion(data);
+                    break;
+                case 'error':
+                    showError(data);
+                    break;
+                case 'test':
+                    showTestMessage(data);
+                    break;
+            }
+        }
+
+        function showStarted(data) {
+            const progressContainer = document.getElementById('progressContainer');
+            const progressContent = document.getElementById('progressContent');
+            
+            progressContainer.style.display = 'block';
+            progressContent.innerHTML = `
+                <div class="batch-progress">
+                    🚀 เริ่มการดึงข้อมูล Search ID: <strong>${data.searchId}</strong><br>
+                    ⏰ ${new Date().toLocaleTimeString('th-TH')}
+                </div>
+            `;
+        }
+
+        function showBatchProgress(data) {
+            const progressContainer = document.getElementById('progressContainer');
+            const progressContent = document.getElementById('progressContent');
+            
+            progressContainer.style.display = 'block';
+            
+            const progressHtml = `
+                <div class="batch-progress">
+                    <div class="batch-info">
+                        <span class="batch-number">📦 Batch ${data.currentBatch}</span>
+                        <span class="batch-records">${data.recordsInBatch} records</span>
+                    </div>
+                    <div style="color: #666; font-size: 14px;">
+                        ⏰ ${new Date().toLocaleTimeString('th-TH')}
+                    </div>
+                </div>
+            `;
+            
+            // เพิ่ม progress ใหม่ที่ด้านบน
+            progressContent.innerHTML = progressHtml + progressContent.innerHTML;
+        }
+
+        function showCompletion(data) {
+            const completionNotice = document.getElementById('completionNotice');
+            const completedSearchIdSpan = document.getElementById('completedSearchId');
+            const progressContainer = document.getElementById('progressContainer');
+            
+            completedSearchIdSpan.textContent = data.searchId;
+            completionNotice.style.display = 'block';
+            
+            // แสดงข้อความเสร็จสิ้นใน progress container
+            const progressContent = document.getElementById('progressContent');
+            const completionHtml = `
+                <div class="batch-progress" style="background: #d4edda; border-left-color: #28a745;">
+                    <div style="text-align: center; color: #155724;">
+                        <strong>✅ เสร็จสิ้นแล้ว!</strong><br>
+                        📊 ข้อมูลถูกส่งไปยัง Google Sheets เรียบร้อย<br>
+                        ⏰ ${new Date().toLocaleTimeString('th-TH')}
+                    </div>
+                </div>
+            `;
+            progressContent.innerHTML = completionHtml + progressContent.innerHTML;
+            
+            // ซ่อนหลังจาก 15 วินาที
+            setTimeout(() => {
+                completionNotice.style.display = 'none';
+            }, 15000);
+        }
+
+        function showError(data) {
+            const progressContainer = document.getElementById('progressContainer');
+            const progressContent = document.getElementById('progressContent');
+            
+            // แสดง error ใน progress container
+            progressContainer.style.display = 'block';
+            const errorHtml = `
+                <div class="batch-progress" style="background: #f8d7da; border-left-color: #dc3545;">
+                    <div style="text-align: center; color: #721c24;">
+                        <strong>❌ เกิดข้อผิดพลาด!</strong><br>
+                        ${data.message}<br>
+                        <small>Search ID: ${data.searchId}</small><br>
+                        ⏰ ${new Date().toLocaleTimeString('th-TH')}
+                    </div>
+                </div>
+            `;
+            progressContent.innerHTML = errorHtml + progressContent.innerHTML;
+            
+            // แสดง error status
+            showStatus('error', `❌ ${data.message}`);
+            
+            // ซ่อน loading state และ reset form
+            const submitBtn = document.getElementById('submitBtn');
+            submitBtn.disabled = false;
+            submitBtn.textContent = '🚀 เริ่ม NetSuite Workflow';
+            
+            // ซ่อน progress container หลังจาก 10 วินาที
+            setTimeout(() => {
+                progressContainer.style.display = 'none';
+            }, 10000);
+        }
+
+        function showTestMessage(data) {
+            const progressContainer = document.getElementById('progressContainer');
+            const progressContent = document.getElementById('progressContent');
+            
+            progressContainer.style.display = 'block';
+            
+            const testHtml = `
+                <div class="batch-progress" style="background: #fff3cd; border-left-color: #ffc107;">
+                    🧪 Test Message: ${data.message}<br>
+                    📝 Search ID: ${data.searchId || 'N/A'}<br>
+                    ⏰ ${new Date().toLocaleTimeString('th-TH')}
+                </div>
+            `;
+            progressContent.innerHTML = testHtml + progressContent.innerHTML;
+        }
+
+        // Environment selector
+        document.getElementById('environment').addEventListener('change', function() {
+            const environment = this.value;
+            selectedEnvironment = environment;
+            const webhookDisplay = document.getElementById('webhookDisplay');
+            
+            if (environment && WEBHOOK_URLS[environment]) {
+                webhookDisplay.textContent = WEBHOOK_URLS[environment];
+                webhookDisplay.style.color = '#333';
+            } else {
+                webhookDisplay.textContent = 'กรุณาเลือก Environment ก่อน';
+                webhookDisplay.style.color = '#999';
+            }
+        });
+
+        // Form submission
+        document.getElementById('searchForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const environment = document.getElementById('environment').value;
+            searchId = document.getElementById('searchId').value.trim();
+            currentSearchId = searchId;
+            const submitBtn = document.getElementById('submitBtn');
+            const statusDiv = document.getElementById('status');
+            const progressContainer = document.getElementById('progressContainer');
+            
+            // Validation
+            if (!environment) {
+                alert('❌ กรุณาเลือก Environment');
+                return;
+            }
+            
+            if (!searchId) {
+                alert('❌ กรุณาระบุ Search ID');
+                return;
+            }
+
+            // Get webhook URL
+            const webhookUrl = WEBHOOK_URLS[environment];
+            
+            // Prepare payload
+            const payload = {
+                searchId: searchId,
+                pageSize: 1000,
+                timestamp: new Date().toISOString(),
+                triggerSource: 'web-form',
+                environment: environment,
+                description: `NetSuite Saved Search ${searchId} triggered from web form (${environment})`
+            };
+            
+            // Show loading state
+            submitBtn.disabled = true;
+            submitBtn.textContent = '⏳ กำลังเริ่ม Workflow...';
+            showStatus('loading', '🔄 กำลังส่งข้อมูลไปยัง n8n workflow...');
+            progressContainer.style.display = 'block';
+            document.getElementById('progressContent').innerHTML = '⏳ กำลังเริ่มต้น...';
+            
+            // Subscribe to WebSocket updates for this search
+            if (currentSocket && currentSocket.connected) {
+                currentSocket.emit('subscribe', { searchId: searchId });
+            }
+            
+            // Send to n8n
+            fetch(webhookUrl, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(payload)
+            })
+            .then(response => {
+                showStatus('loading', `✅ เริ่ม NetSuite Workflow สำเร็จ!<br>Search ID: ${searchId}<br>Environment: ${environment}<br>วันที่: ${new Date().toLocaleString('th-TH')}<br><br>📡 กำลังรอข้อมูล real-time...`);
+                console.log('Workflow triggered successfully');
+                
+                // Clear form
+                document.getElementById('searchId').value = '';
+            })
+            .catch(error => {
+                showStatus('loading', `✅ ส่งคำขอเริ่ม Workflow แล้ว<br>Search ID: ${searchId}<br>Environment: ${environment}<br><br>📡 กำลังรอข้อมูล real-time...`);
+                console.log('Request sent:', error);
+            })
+            .finally(() => {
+                submitBtn.disabled = false;
+                submitBtn.textContent = '🚀 เริ่ม NetSuite Workflow';
+            });
+        });
+
+        function showStatus(type, message) {
+            const statusDiv = document.getElementById('status');
+            const statusMessage = document.getElementById('statusMessage');
+            
+            statusDiv.className = `status ${type}`;
+            statusMessage.innerHTML = message;
+            statusDiv.style.display = 'block';
+        }
+
+        // Initialize WebSocket connection when page loads
+        document.addEventListener('DOMContentLoaded', function() {
+            connectWebSocket();
+            
+            // Set default environment on page load
+            const environmentSelect = document.getElementById('environment');
+            selectedEnvironment = environmentSelect.value; // Default is production
+            const webhookDisplay = document.getElementById('webhookDisplay');
+            webhookDisplay.textContent = WEBHOOK_URLS[selectedEnvironment];
+            webhookDisplay.style.color = '#333';
+        });
+
+        // Clean up on page unload
+        window.addEventListener('beforeunload', function() {
+            if (currentSocket) {
+                currentSocket.disconnect();
+            }
+        });
+    </script>
+</body>
+</html>
